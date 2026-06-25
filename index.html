@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Sentence Spinner | Interactive Writing Game</title>
+    <style>
+        :root {
+            --bg-main: #f0fdf4; 
+            --panel-bg: #ffffff;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            
+            --color-junctures: #ff5757; /* Red/Coral */
+            --color-scrambles: #ffb830;  /* Yellow/Gold */
+            --color-clauses: #38bdf8;    /* Blue/Sky */
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Comic Sans MS', 'Chalkboard SE', 'Segoe UI', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            padding: 30px 20px;
+        }
+
+        .wrapper {
+            width: 100%;
+            max-width: 950px;
+            text-align: center;
+        }
+
+        header h1 {
+            font-size: 2.8rem;
+            color: #0f172a;
+            margin-bottom: 5px;
+            text-shadow: 2px 2px 0px #bbf7d0;
+        }
+
+        header p {
+            color: var(--text-muted);
+            font-size: 1.2rem;
+            margin-bottom: 25px;
+            font-weight: bold;
+        }
+
+        /* CONFIGURATION BAR WITH 3 DROPDOWNS */
+        .config-bar {
+            background: var(--panel-bg);
+            border: 4px solid #1e293b;
+            border-radius: 20px;
+            padding: 15px 25px;
+            box-shadow: 0 8px 0px #1e293b;
+            margin-bottom: 30px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+        }
+
+        .selector-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .config-bar label {
+            font-size: 1.2rem;
+            font-weight: 900;
+            color: #0f172a;
+        }
+
+        select {
+            padding: 10px 15px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            border: 3px solid #1e293b;
+            border-radius: 12px;
+            background: #fff;
+            cursor: pointer;
+            outline: none;
+        }
+
+        /* SPINNER WHEEL HOUSING */
+        .spinner-container {
+            position: relative;
+            width: 500px;  
+            height: 500px; 
+            margin: 0 auto 40px auto;
+        }
+
+        .wheel-pointer {
+            position: absolute;
+            top: -20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 22px solid transparent;
+            border-right: 22px solid transparent;
+            border-top: 35px solid #1e293b;
+            z-index: 10;
+        }
+
+        .wheel-pointer::after {
+            content: '';
+            position: absolute;
+            top: -45px;
+            left: -10px;
+            width: 20px;
+            height: 20px;
+            background: #ff5757;
+            border: 3px solid #1e293b;
+            border-radius: 50%;
+        }
+
+        .wheel {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            border: 10px solid #1e293b;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 14px 0px #1e293b;
+            transition: transform 3.5s cubic-bezier(0.1, 0.8, 0.25, 1.01);
+            background: white;
+        }
+
+        .slice-bg {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            transform-origin: 50% 50%;
+        }
+
+        .slice-bg:nth-child(1) { background: conic-gradient(from 0deg, var(--color-junctures) 120deg, transparent 120deg); }
+        .slice-bg:nth-child(2) { background: conic-gradient(from 0deg, var(--color-scrambles) 120deg, transparent 120deg); transform: rotate(120deg); }
+        .slice-bg:nth-child(3) { background: conic-gradient(from 0deg, var(--color-clauses) 120deg, transparent 120deg); transform: rotate(240deg); }
+
+        .slice-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 220px;
+            height: 140px;
+            margin-left: -110px;
+            margin-top: -230px; 
+            transform-origin: 50% 230px; 
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #1e293b;
+            font-weight: 900;
+            font-size: 1.3rem; 
+            text-align: center;
+            line-height: 1.3;
+        }
+
+        .slice-text span {
+            font-size: 2.3rem; 
+            margin-bottom: 5px;
+        }
+
+        /* Realigned Wheel Visuals to Match Your 3 Target Strategies */
+        .slice-text.junctures-lbl { transform: rotate(60deg); }
+        .slice-text.scrambles-lbl { transform: rotate(180deg); }
+        .slice-text.clauses-lbl   { transform: rotate(300deg); }
+
+        .spin-hub {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 100px;
+            height: 100px;
+            background: #ffffff;
+            border: 8px solid #1e293b;
+            border-radius: 50%;
+            font-size: 1.4rem;
+            font-weight: 900;
+            cursor: pointer;
+            box-shadow: 0 6px 0px #1e293b;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 5;
+            user-select: none;
+        }
+
+        .spin-hub:active {
+            transform: translate(-50%, -44%);
+            box-shadow: 0 2px 0px #1e293b;
+        }
+
+        /* DISPLAY CARD */
+        .display-board {
+            background: white;
+            border: 6px solid #1e293b;
+            border-radius: 24px;
+            padding: 40px 30px;
+            box-shadow: 0 12px 0px #1e293b;
+            margin-bottom: 20px;
+            min-height: 240px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            transition: all 0.3s ease;
+        }
+
+        .display-board.junctures-active { border-color: var(--color-junctures); box-shadow: 0 12px 0px var(--color-junctures); }
+        .display-board.scrambles-active { border-color: var(--color-scrambles); box-shadow: 0 12px 0px var(--color-scrambles); }
+        .display-board.clauses-active   { border-color: var(--color-clauses); box-shadow: 0 12px 0px var(--color-clauses); }
+
+        .board-tag {
+            font-size: 1.2rem;
+            font-weight: 900;
+            padding: 8px 20px;
+            border: 3px solid #1e293b;
+            border-radius: 20px;
+            background: #fff;
+            margin-bottom: 20px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .prompt-text {
+            font-size: 2.2rem; 
+            font-weight: 800;
+            line-height: 1.4;
+            color: #0f172a;
+            margin-bottom: 15px;
+        }
+
+        .prompt-instruction {
+            font-size: 1.2rem;
+            color: var(--text-muted);
+            font-weight: bold;
+        }
+
+        @keyframes pop {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.03); }
+            100% { transform: scale(1); }
+        }
+        .pop-effect { animation: pop 0.4s ease-out; }
+    </style>
+</head>
+<body>
+
+    <div class="wrapper">
+        <header>
+            <h1>🎉 The Sentence Spinner!</h1>
+            <p>Select your filters and spin the wheel for a writing prompt!</p>
+        </header>
+
+        <div class="config-bar">
+            <div class="selector-group">
+                <label for="gradeSelect">🎓 Grade: </label>
+                <select id="gradeSelect">
+	            <option value="K-2">K - 2nd</option>		
+                    <option value="3-5">3rd Grade - 5th Grade</option>
+                    <option value="6-8">6th Grade - 8th Grade</option>
+                </select>
+            </div>
+
+            <div class="selector-group">
+                <label for="subjectSelect">🌍 Topic: </label>
+                <select id="subjectSelect">
+                    <option value="General">🌍 General</option>
+                    <option value="English">📚 English</option>
+                    <option value="Science">🔬 Science Lab</option>
+                    <option value="History">⏳ Time Travel History</option>
+                </select>
+            </div>
+
+            <div class="selector-group">
+                <label for="strategySelect">⚡ Strategy: </label>
+                <select id="strategySelect">
+                    <option value="Because, But, So">🤔 Because, But, So</option>
+                    <option value="Subordinating Conjunctions">🚀 Subordinating Conjunctions</option>
+                    <option value="Appositives">🕵️‍♂️ Appositives</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="spinner-container">
+            <div class="wheel-pointer"></div>
+            <div class="wheel" id="wheel">
+                <div class="slice-bg"></div>
+                <div class="slice-bg"></div>
+                <div class="slice-bg"></div>
+
+                <div class="slice-text junctures-lbl"><span>🤔</span>Because<br>But, So</div>
+                <div class="slice-text scrambles-lbl"><span>🚀</span>Subordinating<br>Conjunctions</div>
+                <div class="slice-text clauses-lbl"><span>🕵️‍♂️</span>Appositives</div>
+            </div>
+            <div class="spin-hub" onclick="spinTheWheel()">SPIN!</div>
+        </div>
+
+        <div class="display-board" id="displayBoard">
+            <div class="board-tag" id="boardTag" style="background-color: #f1f5f9;">Loading Prompts...</div>
+            <div class="prompt-text" id="promptDisplay">Connecting to Google Sheets... ⏳</div>
+            <div class="prompt-instruction" id="instructionDisplay">Please wait a brief moment.</div>
+        </div>
+    </div>
+
+   
+</body>
+</html>
+
+<script>
+    const SHEET_ID = '1wZ0CJchj2RUNV5I6vV89VCFkufQSHHW3_R03A0xl-kw';
+    let promptPool = [];
+    let currentRotation = 0;
+    let isSpinning = false;
+
+    async function loadSheetData() {
+        const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv`;
+        try {
+            const response = await fetch(url);
+            const csvText = await response.text();
+            promptPool = parseCSV(csvText);
+            document.getElementById('boardTag').innerText = "Ready To Play?";
+            document.getElementById('promptDisplay').innerText = "Press SPIN to start the game! 🎡";
+            document.getElementById('instructionDisplay').innerText = "Select your target options and click spin.";
+        } catch (error) {
+            console.error("Error loading data:", error);
+            document.getElementById('promptDisplay').innerText = "❌ Connection Failed!";
+        }
+    }
+function parseCSV(text) {
+    const lines = text.split(/\r?\n/);
+    const data = [];
+    let lastGrade = "";
+
+    for(let i = 1; i < lines.length; i++) {
+        const cols = lines[i].split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/);
+        
+        // Ensure we have at least 5 columns
+        if (cols.length >= 5) {
+            // Use optional chaining or check if column exists before calling .replace()
+            let rawGrade = (cols[1] || "").replace(/['"]/g, '').trim();
+            
+            // Fill-down logic
+            let currentGrade = rawGrade === "" ? lastGrade : rawGrade;
+            lastGrade = currentGrade;
+
+            data.push({
+                grade: currentGrade,
+                subject: (cols[2] || "").replace(/['"]/g, '').trim(),
+                strategy: (cols[3] || "").replace(/['"]/g, '').trim(),
+                stem: (cols[4] || "").replace(/['"]/g, '').trim()
+            });
+        }
+    }
+    console.table(data);
+    return data;
+}   
+
+
+    function spinTheWheel() {
+        if (isSpinning || promptPool.length === 0) return;
+        isSpinning = true;
+
+        const selectedStrategy = document.getElementById('strategySelect').value;
+        const strategies = ['Because, But, So', 'Subordinating Conjunctions', 'Appositives'];
+        const targetIndex = strategies.indexOf(selectedStrategy);
+
+        const targetCenters = [60, 180, 300];
+        const extraFullSpins = (Math.floor(Math.random() * 3) + 4) * 360; 
+        const degreesToTarget = 360 - targetCenters[targetIndex];
+        
+        currentRotation += extraFullSpins + degreesToTarget - (currentRotation % 360);
+        document.getElementById('wheel').style.transform = `rotate(${currentRotation}deg)`;
+
+        setTimeout(() => {
+            displayResultPrompt(selectedStrategy);
+            isSpinning = false;
+        }, 3500);
+    }
+
+    function displayResultPrompt(strategy) {
+        const selectedGrade = document.getElementById('gradeSelect').value.trim();
+        const selectedSubject = document.getElementById('subjectSelect').value.trim();
+        const cleanStrategy = strategy.trim();
+
+        const filteredPool = promptPool.filter(item => 
+            item.grade === selectedGrade && 
+            item.subject === selectedSubject && 
+            item.strategy === cleanStrategy
+        );
+
+        console.log("Debug Match:", { selectedGrade, selectedSubject, cleanStrategy, foundCount: filteredPool.length });
+
+        const board = document.getElementById('displayBoard');
+        const tag = document.getElementById('boardTag');
+        
+        let themeClass = "junctures";
+        if (strategy === "Subordinating Conjunctions") themeClass = "scrambles";
+        if (strategy === "Appositives") themeClass = "clauses";
+        
+        board.className = "display-board " + themeClass + "-active";
+        
+        let instruction = "";
+        if (strategy === 'Because, But, So') {
+            tag.innerText = "🤔 Because, But, So!";
+            instruction = "Complete this thought three times using: ...because, ...but, and ...so!";
+        } else if (strategy === 'Subordinating Conjunctions') {
+            tag.innerText = "🚀 Subordinating Conjunctions!";
+            instruction = "Join these ideas seamlessly using a subordinating conjunction starter!";
+        } else {
+            tag.innerText = "🕵️‍♂️ Appositives!";
+            instruction = "Expand this sentence by adding a descriptive noun phrase (appositive) in commas!";
+        }
+
+        if (filteredPool.length === 0) {
+            document.getElementById('promptDisplay').innerText = "👀 No items found!";
+            document.getElementById('instructionDisplay').innerText = "Check your sheet data matches filters exactly.";
+            return;
+        }
+
+        const randomPrompt = filteredPool[Math.floor(Math.random() * filteredPool.length)];
+        document.getElementById('promptDisplay').innerText = randomPrompt.stem;
+        document.getElementById('instructionDisplay').innerText = instruction;
+    }
+
+    window.onload = loadSheetData;
+</script>
